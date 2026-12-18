@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Megthiran Intern Companion App - Task 4</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        header p {
+            margin-top: 8px;
+            color: #bfdbfe;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        h2 {
+            color: #1d4ed8;
+            margin-bottom: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        .status {
+            padding: 12px;
+            background: #eff6ff;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        .intern {
+            padding: 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            margin-top: 10px;
+        }
+
+        footer {
+            background: #172554;
+            color: white;
+            text-align: center;
+            padding: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>MEGTHIRAN</h1>
+        <p>Intern Companion App</p>
+        <p>Task 4 - REST API Integration</p>
+    </header>
+
+    <div class="container">
+
+        <div class="card">
+            <h2>API Connection Status</h2>
+            <div class="status" id="connection">
+                Checking API connection...
+            </div>
+            <button onclick="loadInterns()">Refresh Data</button>
+        </div>
+
+        <div class="card">
+            <h2>Intern Dashboard</h2>
+            <p>Live intern information from REST API.</p>
+            <div id="loading"></div>
+            <div id="internList"></div>
+        </div>
+
+        <div class="card">
+            <h2>Add Intern Details</h2>
+
+            <input type="text" id="name" placeholder="Enter Intern Name">
+
+            <input type="email" id="email" placeholder="Enter Email Address">
+
+            <input type="text" id="course" placeholder="Enter Department">
+
+            <button onclick="addIntern()">Submit Details</button>
+
+            <div id="message"></div>
+        </div>
+
+        <div class="card">
+            <h2>Real-Time Data Updates</h2>
+            <p>Automatically refreshes intern information every 10 seconds.</p>
+            <div id="updateTime" class="status">
+                Waiting for updates...
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <p>Megthiran Intern Companion App</p>
+        <p>REST API Integration Module</p>
+    </footer>
+
+    <script>
+
+        // REST API URL
+        const API_URL = "https://jsonplaceholder.typicode.com/users";
+
+        // Fetch intern information
+        async function loadInterns() {
+
+            const loading = document.getElementById("loading");
+            const list = document.getElementById("internList");
+            const connection = document.getElementById("connection");
+
+            loading.innerHTML = "Loading intern data...";
+            list.innerHTML = "";
+
+            try {
+
+                const response = await fetch(API_URL);
+
+                if (!response.ok) {
+                    throw new Error("API request failed");
+                }
+
+                const interns = await response.json();
+
+                connection.innerHTML =
+                    "Connected Successfully to REST API";
+                connection.className = "status success";
+
+                loading.innerHTML = "";
+
+                interns.forEach(intern => {
+
+                    const div = document.createElement("div");
+                    div.className = "intern";
+
+                    const heading = document.createElement("h3");
+                    heading.textContent = intern.name;
+
+                    const email = document.createElement("p");
+                    email.textContent = "Email: " + intern.email;
+
+                    const company = document.createElement("p");
+                    company.textContent =
+                        "Organization: " + intern.company.name;
+
+                    div.appendChild(heading);
+                    div.appendChild(email);
+                    div.appendChild(company);
+
+                    list.appendChild(div);
+
+                });
+
+                document.getElementById("updateTime").innerHTML =
+                    "Last Updated: " + new Date().toLocaleTimeString();
+
+            } catch (error) {
+
+                loading.innerHTML = "";
+                connection.innerHTML =
+                    "Unable to connect. Please try again.";
+                connection.className = "status error";
+
+                list.innerHTML =
+                    '<p class="error">Error loading data: ' +
+                    error.message + '</p>';
+
+            }
+        }
+
+        // Add intern information using POST API
+        async function addIntern() {
+
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const course = document.getElementById("course").value.trim();
+            const message = document.getElementById("message");
+
+            if (!name || !email || !course) {
+                message.innerHTML =
+                    '<p class="error">Please fill all the fields.</p>';
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                message.innerHTML =
+                    '<p class="error">Please enter a valid email.</p>';
+                return;
+            }
+
+            message.innerHTML = "Submitting details...";
+
+            try {
+
+                const response = await fetch(API_URL, {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        name: name,
+                        email: email,
+                        department: course
+                    })
+
+                });
+
+                if (!response.ok) {
+                    throw new Error("Unable to submit details");
+                }
+
+                const result = await response.json();
+
+                message.innerHTML =
+                    '<p class="success">Intern details submitted successfully! ID: ' +
+                    result.id + '</p>';
+
+                document.getElementById("name").value = "";
+                document.getElementById("email").value = "";
+                document.getElementById("course").value = "";
+
+            } catch (error) {
+
+                message.innerHTML =
+                    '<p class="error">Submission failed: ' +
+                    error.message + '</p>';
+
+            }
+
+        }
+
+        // Automatic data refresh every 10 seconds
+        setInterval(loadInterns, 10000);
+
+        // Initial API call
+        loadInterns();
+
+    </script>
+
+</body>
+
+</html>
